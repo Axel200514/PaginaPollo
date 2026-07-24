@@ -1,5 +1,16 @@
 CHANGELOG
 
+[2026-07-24] QoL2 & Bugfixes
+
+- Implemented unified minimal overlay design for Lightbox titles with a cinematic bottom gradient.
+- Removed legacy 'X' close button in favor of intuitive background click-to-close behavior.
+- Increased Lightbox desktop maximum height to 90vh to better display 9:16 portrait images.
+- Patched 1-pixel WebKit subpixel bleed at the bottom of the Lightbox overlay.
+- Resolved severe iOS/Safari caching bug causing infinite skeleton loading by deferring src assignment until DOM insertion.
+- Fixed image onload race conditions by ensuring listeners are attached before src and manually validating img.complete.
+- Added animated UI disclaimers for exclusive local sales (Nicaragua) inside the Contact Modal.
+- Configured robots meta tags to noindex, nofollow to temporarily prevent accidental Google crawling.
+
 [2026-07-22] QoL & Performance
 
 - Reestructured project by moving index.html to root for SEO indexing.
