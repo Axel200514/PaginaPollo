@@ -380,7 +380,24 @@
     display: flex;
     flex-direction: column;
     gap: 16px;
-    margin-top: 30px;
+}
+.modal-disclaimer-alert {
+    margin-top: 25px;
+    padding: 15px;
+    border-radius: 8px;
+    text-align: left;
+    background: rgba(184, 151, 104, 0.08);
+    border-left: 4px solid #dc3545;
+    color: var(--text-main);
+    animation: attentionPulse 2.5s infinite;
+}
+.modal-disclaimer-alert strong {
+    color: #dc3545;
+}
+@keyframes attentionPulse {
+    0% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0.4); }
+    70% { box-shadow: 0 0 0 10px rgba(220, 53, 69, 0); }
+    100% { box-shadow: 0 0 0 0 rgba(220, 53, 69, 0); }
 }
 @keyframes socialPulse {
     0% { transform: scale(1); box-shadow: 0 4px 15px rgba(0,0,0,0.02); }

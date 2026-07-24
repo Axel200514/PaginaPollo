@@ -64,21 +64,27 @@ if (galleryContainer && galleryTemplate) {
                 // Agregar animación shimmer mientras carga la imagen de 1MB
                 card.classList.add('skeleton-loading');
                 
-                img.src = item.src;
-                img.alt = item.alt || item.title;
-                img.decoding = 'async'; // Decodificación fuera del hilo principal
-                
-                if (index < 5) {
-                    img.setAttribute('fetchpriority', 'high'); // Prioridad alta para las visibles
-                } else {
-                    img.loading = 'lazy';
-                }
-                
                 // Cuando la imagen descargue por completo, remover shimmer y mostrar imagen
                 img.onload = () => {
                     img.classList.add('loaded');
                     card.classList.remove('skeleton-loading');
                 };
+
+                img.src = item.src;
+                img.alt = item.alt || item.title;
+                img.decoding = 'async'; // Decodificación fuera del hilo principal
+                
+                if (index < 5) {
+                    img.removeAttribute('loading'); // Evitar conflictos con fetchpriority
+                    img.setAttribute('fetchpriority', 'high'); // Prioridad alta para las visibles
+                } else {
+                    img.loading = 'lazy';
+                }
+                
+                // Si la imagen ya estaba en caché, el evento onload podría no dispararse
+                if (img.complete) {
+                    img.onload();
+                }
                 
                 clone.querySelector('.gallery-title').textContent = item.title;
                 
