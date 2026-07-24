@@ -64,26 +64,24 @@ if (galleryContainer && galleryTemplate) {
                 // Agregar animación shimmer mientras carga la imagen de 1MB
                 card.classList.add('skeleton-loading');
                 
-                // Cuando la imagen descargue por completo, remover shimmer y mostrar imagen
+                // Remover shimmer
                 img.onload = () => {
                     img.classList.add('loaded');
                     card.classList.remove('skeleton-loading');
                 };
+                img.onerror = () => {
+                    card.classList.remove('skeleton-loading');
+                };
 
-                img.src = item.src;
+                // Asignar dataset en lugar de src directamente
+                img.dataset.src = item.src;
                 img.alt = item.alt || item.title;
-                img.decoding = 'async'; // Decodificación fuera del hilo principal
                 
                 if (index < 5) {
-                    img.removeAttribute('loading'); // Evitar conflictos con fetchpriority
-                    img.setAttribute('fetchpriority', 'high'); // Prioridad alta para las visibles
+                    img.removeAttribute('loading');
+                    img.setAttribute('fetchpriority', 'high');
                 } else {
                     img.loading = 'lazy';
-                }
-                
-                // Si la imagen ya estaba en caché, el evento onload podría no dispararse
-                if (img.complete) {
-                    img.onload();
                 }
                 
                 clone.querySelector('.gallery-title').textContent = item.title;
@@ -107,6 +105,15 @@ if (galleryContainer && galleryTemplate) {
             });
 
             galleryContainer.appendChild(fragment);
+            
+            // Asignar el src una vez que ya están en el DOM para evitar bugs de caché en iOS/Safari
+            const allImages = galleryContainer.querySelectorAll('.gallery-img');
+            allImages.forEach(img => {
+                img.src = img.dataset.src;
+                if (img.complete) {
+                    img.onload();
+                }
+            });
         })
         .catch(error => console.error("Error loading gallery data:", error));
 }
