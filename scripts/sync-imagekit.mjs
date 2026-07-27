@@ -1,0 +1,99 @@
+import { writeFile } from 'node:fs/promises';
+import path from 'node:path';
+
+const PRIVATE_KEY = process.env.IMAGEKIT_PRIVATE_KEY;
+const FOLDER = (process.env.IMAGEKIT_FOLDER || '/').trim();
+const OUTPUT_PATH = path.resolve('Modules/Gallery/galeria.json');
+const IGNORED_FILES = new Set(['default-image.jpg']);
+
+if (!PRIVATE_KEY) {
+  console.error('Error: IMAGEKIT_PRIVATE_KEY environment variable is required.');
+  process.exit(1);
+}
+
+const authHeader = `Basic ${Buffer.from(`${PRIVATE_KEY}:`).toString('base64')}`;
+
+function formatTitle(file) {
+  const customTitle = file.customMetadata?.title;
+  if (typeof customTitle === 'string' && customTitle.trim()) {
+    return customTitle.trim();
+  }
+
+  const baseName = file.name.replace(/\.[^/.]+$/, '');
+  const cleaned = baseName
+    .replace(/[_-]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  if (!cleaned) return 'Brahma';
+
+  return cleaned.replace(/\b\w/g, (char) => char.toUpperCase());
+}
+
+async function fetchAllImages() {
+  const files = [];
+  const limit = 1000;
+  let skip = 0;
+
+  while (true) {
+    const params = new URLSearchParams({
+      fileType: 'image',
+      limit: String(limit),
+      skip: String(skip),
+    });
+
+    if (FOLDER && FOLDER !== '/') {
+      params.set('path', FOLDER);
+    }
+
+    const response = await fetch(`https://api.imagekit.io/v1/files?${params.toString()}`, {
+      headers: { Authorization: authHeader },
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      throw new Error(`ImageKit API error (${response.status}): ${errorText}`);
+    }
+
+    const batch = await response.json();
+    if (!Array.isArray(batch) || batch.length === 0) break;
+
+    files.push(...batch);
+    if (batch.length < limit) break;
+    skip += limit;
+  }
+
+  return files;
+}
+
+async function main() {
+  const allFiles = await fetchAllImages();
+
+  const images = allFiles
+    .filter((file) => file.type === 'file' && !IGNORED_FILES.has(file.name))
+    .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
+    .map((file) => {
+      const title = formatTitle(file);
+      const entry = {
+        src: file.url,
+        alt: title,
+        title,
+      };
+      if (typeof file.width === 'number' && file.width > 0) {
+        entry.width = file.width;
+      }
+      if (typeof file.height === 'number' && file.height > 0) {
+        entry.height = file.height;
+      }
+      return entry;
+    });
+
+  const payload = { aves: images };
+  await writeFile(OUTPUT_PATH, `${JSON.stringify(payload, null, 2)}\n`, 'utf8');
+  console.log(`Synced ${images.length} images to Modules/Gallery/galeria.json`);
+}
+
+main().catch((error) => {
+  console.error(error.message);
+  process.exit(1);
+});
