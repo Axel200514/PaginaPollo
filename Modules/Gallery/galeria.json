@@ -1,54 +1,102 @@
 {
   "aves": [
     {
-      "src": "../../Styles/Images/brahma_gallery_2_1784650474191.jpg",
-      "alt": "Brahma Buff",
-      "title": "Brahma Buff"
+      "src": "https://ik.imagekit.io/losreyesbrahma/17.png?updatedAt=1798814895019",
+      "alt": "17",
+      "title": "17",
+      "width": 3840,
+      "height": 2160
     },
     {
-      "src": "../../Styles/Images/brahma_gallery_1_1784650464594.jpg",
-      "alt": "Brahma Blanco y Negro",
-      "title": "Brahma Blanco"
+      "src": "https://ik.imagekit.io/losreyesbrahma/8.png?updatedAt=1798814894289",
+      "alt": "8",
+      "title": "8",
+      "width": 4096,
+      "height": 2303
     },
     {
-      "src": "../../Styles/Images/brahma_gallery_3_1784650484467.jpg",
-      "alt": "Brahma Oscuro",
-      "title": "Brahma Oscuro"
+      "src": "https://ik.imagekit.io/losreyesbrahma/20.jpg?updatedAt=1798814893494",
+      "alt": "20",
+      "title": "20",
+      "width": 3840,
+      "height": 2160
     },
     {
-      "src": "../../Styles/Images/background.webp",
-      "title": "Lindo Fondo",
-      "alt": "..."
+      "src": "https://ik.imagekit.io/losreyesbrahma/16.jpg?updatedAt=1798814890335",
+      "alt": "16",
+      "title": "16",
+      "width": 3840,
+      "height": 2160
     },
     {
-      "src": "../../Styles/Images/brahma_gallery_1_1784650464594.jpg",
-      "alt": "Brahma Blanco",
-      "title": "Blanco Joven"
+      "src": "https://ik.imagekit.io/losreyesbrahma/21.png?updatedAt=1798814889468",
+      "alt": "21",
+      "title": "21",
+      "width": 4096,
+      "height": 2303
     },
     {
-      "src": "../../Styles/Images/brahma_gallery_2_1784650474191.jpg",
-      "alt": "Brahma Buff",
-      "title": "Buff Premium"
+      "src": "https://ik.imagekit.io/losreyesbrahma/13.jpg?updatedAt=1798814888880",
+      "alt": "13",
+      "title": "13",
+      "width": 3840,
+      "height": 2160
     },
     {
-      "src": "../../Styles/Images/brahma_gallery_3_1784650484467.jpg",
-      "alt": "Brahma Oscuro",
-      "title": "Oscuro Majestuoso"
+      "src": "https://ik.imagekit.io/losreyesbrahma/10.jpg?updatedAt=1798814888577",
+      "alt": "10",
+      "title": "10",
+      "width": 3840,
+      "height": 2160
     },
     {
-      "src": "../../Styles/Images/brahma_gallery_1_1784650464594.jpg",
-      "alt": "Brahma Blanco",
-      "title": "Blanco Imperial"
+      "src": "https://ik.imagekit.io/losreyesbrahma/9.jpg?updatedAt=1798814888246",
+      "alt": "9",
+      "title": "9",
+      "width": 3840,
+      "height": 2160
     },
     {
-      "src": "../../Styles/Images/brahma_gallery_2_1784650474191.jpg",
-      "alt": "Brahma Buff",
-      "title": "Buff Especial"
+      "src": "https://ik.imagekit.io/losreyesbrahma/19.jpg?updatedAt=1798814887490",
+      "alt": "19",
+      "title": "19",
+      "width": 3840,
+      "height": 2160
     },
     {
-      "src": "../../Styles/Images/brahma_gallery_3_1784650484467.jpg",
-      "alt": "Brahma Oscuro",
-      "title": "Oscuro Rey"
+      "src": "https://ik.imagekit.io/losreyesbrahma/11.jpg?updatedAt=1798814887465",
+      "alt": "11",
+      "title": "11",
+      "width": 3840,
+      "height": 2160
+    },
+    {
+      "src": "https://ik.imagekit.io/losreyesbrahma/12.jpg?updatedAt=1798814886557",
+      "alt": "12",
+      "title": "12",
+      "width": 3840,
+      "height": 2160
+    },
+    {
+      "src": "https://ik.imagekit.io/losreyesbrahma/15.jpg?updatedAt=1798814881173",
+      "alt": "15",
+      "title": "15",
+      "width": 3840,
+      "height": 2160
+    },
+    {
+      "src": "https://ik.imagekit.io/losreyesbrahma/14.jpg?updatedAt=1798814880621",
+      "alt": "14",
+      "title": "14",
+      "width": 3840,
+      "height": 2160
+    },
+    {
+      "src": "https://ik.imagekit.io/losreyesbrahma/18.jpg?updatedAt=1798814878409",
+      "alt": "18",
+      "title": "18",
+      "width": 4737,
+      "height": 2665
     }
   ]
 }
