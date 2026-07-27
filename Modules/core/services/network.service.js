@@ -52,6 +52,12 @@ export class NetworkService {
   static initialized = false;
   static observedSlow = false;
   static degraded = false;
+  static fastImageStreak = 0;
+  static slowImageStreak = 0;
+  static verySlowImageStreak = 0;
+  static imageErrorStreak = 0;
+  static imageTimeoutStreak = 0;
+  static slowEnteredAt = 0;
 
   static getConnection() {
     if (typeof navigator === "undefined") return null;
@@ -101,6 +107,117 @@ export class NetworkService {
     return "fast";
   }
 
+  static withTierCheck(updateFn) {
+    const conn = this.getConnection();
+    if (conn && conn.saveData === true) return;
+    const prevTier = this.getNetworkTier();
+    updateFn();
+    if (prevTier !== this.getNetworkTier()) {
+      this.notifyChange();
+    }
+  }
+
+  static recordImageLoad(durationMs, isSubstantialAsset = false) {
+    if (typeof durationMs !== "number" || !Number.isFinite(durationMs) || durationMs < 25) return;
+    this.withTierCheck(() => {
+      const canDegrade = !isSubstantialAsset && !this.hasStrongConnectionHint();
+      if (canDegrade && durationMs >= 2500) {
+        this.fastImageStreak = 0;
+        this.slowImageStreak += 1;
+        this.verySlowImageStreak += 1;
+        if (this.verySlowImageStreak >= 3) {
+          this.observedSlow = true;
+          this.degraded = true;
+          this.slowEnteredAt = Date.now();
+        } else if (this.slowImageStreak >= 3) {
+          this.degraded = true;
+        }
+      } else if (canDegrade && durationMs >= 1500) {
+        this.fastImageStreak = 0;
+        this.verySlowImageStreak = 0;
+        this.slowImageStreak += 1;
+        if (this.slowImageStreak >= 3) {
+          this.degraded = true;
+        }
+      } else if (durationMs < 500) {
+        this.slowImageStreak = 0;
+        this.verySlowImageStreak = 0;
+        this.imageErrorStreak = 0;
+        this.imageTimeoutStreak = 0;
+        const canRecover = isSubstantialAsset || durationMs < 400;
+        const required = isSubstantialAsset ? 3 : 6;
+        const minWaitMs = this.observedSlow ? 15000 : 0;
+        if (
+          canRecover &&
+          !this.isSlowConnectionDetected() &&
+          (this.observedSlow || this.degraded) &&
+          Date.now() - this.slowEnteredAt >= minWaitMs
+        ) {
+          this.fastImageStreak += 1;
+          if (this.fastImageStreak >= required) {
+            this.fastImageStreak = 0;
+            if (this.observedSlow) this.observedSlow = false;
+            else this.degraded = false;
+          }
+        }
+      } else {
+        this.slowImageStreak = 0;
+        this.verySlowImageStreak = 0;
+      }
+    });
+  }
+
+  static recordImageError() {
+    this.withTierCheck(() => {
+      this.fastImageStreak = 0;
+      this.imageErrorStreak += 1;
+      const slowThreshold = this.hasStrongConnectionHint() ? 8 : 5;
+      if (this.imageErrorStreak >= slowThreshold) {
+        this.observedSlow = true;
+        this.degraded = true;
+        this.slowEnteredAt = Date.now();
+      } else if (this.imageErrorStreak >= 3) {
+        this.degraded = true;
+      }
+    });
+  }
+
+  static recordImageTimeout() {
+    this.withTierCheck(() => {
+      this.fastImageStreak = 0;
+      this.imageTimeoutStreak += 1;
+      if (this.imageTimeoutStreak >= 4) {
+        this.observedSlow = true;
+        this.degraded = true;
+        this.slowEnteredAt = Date.now();
+      } else if (this.imageTimeoutStreak >= 2) {
+        this.degraded = true;
+      }
+    });
+  }
+
+  static measureAndRecordImageLoad(url, startedAt = 0, allowFallback = true, isSubstantialAsset = false) {
+    let measuredMs = 0;
+    let hasTiming = false;
+    if (url && typeof performance !== "undefined" && typeof performance.getEntriesByName === "function") {
+      const entries = performance.getEntriesByName(url);
+      const last = entries && entries.length > 0 ? entries[entries.length - 1] : null;
+      if (last && typeof last.duration === "number") {
+        hasTiming = true;
+        measuredMs = (last.requestStart > 0 && last.responseEnd >= last.requestStart)
+          ? (last.responseEnd - last.requestStart)
+          : last.duration;
+      }
+    }
+    if (!hasTiming && allowFallback && startedAt > 0) {
+      const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+      measuredMs = now - startedAt;
+    }
+    if (measuredMs >= 25) {
+      this.recordImageLoad(measuredMs, isSubstantialAsset);
+    }
+  }
+
   static getAdaptiveConfig() {
     const tier = this.getNetworkTier();
     const isWide = typeof window !== "undefined" && window.innerWidth >= 768;
@@ -137,6 +254,51 @@ export class NetworkService {
       maxConcurrentBaseLoads: 6,
       maxConcurrentUpgrades: isWide ? 4 : 6,
       preloadFullInLightbox: true
+    };
+  }
+
+  static init() {
+    if (this.initialized) return;
+    this.initialized = true;
+    const conn = this.getConnection();
+    if (conn && typeof conn.addEventListener === "function") {
+      conn.addEventListener("change", () => {
+        this.fastImageStreak = 0;
+        this.slowImageStreak = 0;
+        this.verySlowImageStreak = 0;
+        this.imageErrorStreak = 0;
+        this.imageTimeoutStreak = 0;
+        this.slowEnteredAt = 0;
+        if (!this.isSlowConnectionDetected()) {
+          this.observedSlow = false;
+          this.degraded = false;
+        }
+        this.notifyChange();
+      });
+    }
+    this.syncBodyClass();
+  }
+
+  static syncBodyClass() {
+    if (typeof document !== "undefined" && document.body) {
+      document.body.classList.toggle("data-saver-active", this.isSlowNetwork());
+    }
+  }
+
+  static notifyChange() {
+    this.syncBodyClass();
+    const config = this.getAdaptiveConfig();
+    for (const cb of this.listeners) {
+      try { cb(config); } catch {}
+    }
+  }
+
+  static subscribe(callback) {
+    if (typeof callback !== "function") return () => {};
+    this.init();
+    this.listeners.add(callback);
+    return () => {
+      this.listeners.delete(callback);
     };
   }
 }
