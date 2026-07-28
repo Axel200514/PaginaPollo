@@ -1,5 +1,10 @@
 import { NetworkService, deriveImageVariants } from "../core/services/network.service.js";
-import { TaskQueue, canDirectLoadGridImage } from "../shared/utils/image-upgrade-queue.utils.js";
+import {
+    TaskQueue,
+    canAutoUpgradeImage,
+    canDirectLoadGridImage,
+    settleWithTimeout
+} from "../shared/utils/image-upgrade-queue.utils.js";
 
 const galleryContainer = document.getElementById("gallery-container");
 const galleryTemplate = document.getElementById("gallery-card-template");
@@ -84,14 +89,32 @@ class GalleryController {
         this.sharedObserver = null;
         this.sharedObserverMargin = null;
         this.observedCards = new Map();
+        this.upgradeTriggers = new Set();
         this.resizeTimer = null;
 
         this.baseQueue = new TaskQueue({
             getMaxConcurrent: () => Math.max(1, NetworkService.getAdaptiveConfig().maxConcurrentBaseLoads),
-            slotTimeoutMs: 8000
+            slotTimeoutMs: 8000,
+            onIdle: () => this.upgradeQueue.drain()
+        });
+        this.upgradeQueue = new TaskQueue({
+            getMaxConcurrent: () => NetworkService.getAdaptiveConfig().maxConcurrentUpgrades,
+            slotTimeoutMs: 20000,
+            isPaused: () => !NetworkService.getAdaptiveConfig().directSampleInGrid && this.baseQueue.hasPending()
         });
 
         NetworkService.init();
+        NetworkService.subscribe((cfg) => {
+            this.getSharedObserver();
+            if (cfg.isDataSaver || cfg.maxConcurrentUpgrades <= 0) {
+                this.upgradeQueue.flush();
+            } else {
+                for (const trigger of Array.from(this.upgradeTriggers)) {
+                    try { trigger(); } catch {}
+                }
+                this.upgradeQueue.drain();
+            }
+        });
 
         window.addEventListener("resize", () => {
             if (this.resizeTimer) clearTimeout(this.resizeTimer);
@@ -209,6 +232,8 @@ class GalleryController {
             if (candidate && !uniqueSources.includes(candidate)) uniqueSources.push(candidate);
         }
 
+        const hasDistinctSample = Boolean(item.sampleUrl && uniqueSources[0] && item.sampleUrl !== uniqueSources[0]);
+
         let sourceIndex = 0;
         let baseLoadStarted = false;
         let isBaseQueued = false;
@@ -217,8 +242,14 @@ class GalleryController {
         let baseLoadStartedAt = 0;
         let releaseBaseSlot = null;
         let isIntersecting = false;
+        let isQueued = false;
+        let isUpgrading = false;
+        let isUpgraded = false;
+        let upgradeRetries = 0;
         let retryTimer = null;
+        let collapseTimer = null;
         let retryBtn = null;
+        let hiResEl = null;
         let isObserved = false;
         let currentLoadedSrc = "";
 
@@ -231,11 +262,24 @@ class GalleryController {
 
         const clearTimers = () => {
             if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+            if (collapseTimer) { clearTimeout(collapseTimer); collapseTimer = null; }
         };
+
+        const canUpgradeNow = () => (
+            hasDistinctSample &&
+            isBaseLoaded &&
+            isIntersecting &&
+            sourceIndex === 0 &&
+            !isQueued &&
+            !isUpgrading &&
+            !isUpgraded &&
+            canAutoUpgradeImage(item.sampleUrl, uniqueSources[0])
+        );
 
         const cleanupObserver = () => {
             clearTimers();
             doneBaseSlot();
+            this.upgradeTriggers.delete(tryUpgrade);
             if (isObserved) {
                 isObserved = false;
                 this.unobserveCard(card);
@@ -247,6 +291,88 @@ class GalleryController {
                 retryBtn.remove();
                 retryBtn = null;
             }
+        };
+
+        const startSampleUpgrade = () => {
+            if (!canUpgradeNow()) return;
+            clearTimers();
+            isQueued = true;
+            this.upgradeQueue.enqueue({
+                shouldRun: () => Boolean(card.isConnected && img.isConnected && isIntersecting && !isUpgraded && canAutoUpgradeImage(item.sampleUrl, uniqueSources[0])),
+                onSkip: () => { isQueued = false; },
+                run: (done) => {
+                    isQueued = false;
+                    if (!card.isConnected || !img.isConnected || !isIntersecting || isUpgraded || !canAutoUpgradeImage(item.sampleUrl, uniqueSources[0])) {
+                        done();
+                        return;
+                    }
+                    isUpgrading = true;
+                    const hiRes = document.createElement("img");
+                    hiRes.className = "gallery-img-hires";
+                    hiRes.alt = "";
+                    hiRes.setAttribute("aria-hidden", "true");
+                    hiRes.decoding = "async";
+
+                    const revealHiRes = () => {
+                        isUpgrading = false;
+                        if (!card.isConnected || !mediaWrapper.isConnected) {
+                            done();
+                            return;
+                        }
+                        isUpgraded = true;
+                        currentLoadedSrc = item.sampleUrl;
+                        cleanupObserver();
+                        if (hiResEl && hiResEl.parentNode) hiResEl.remove();
+                        hiResEl = hiRes;
+                        mediaWrapper.appendChild(hiRes);
+                        if (typeof requestAnimationFrame === "function") {
+                            requestAnimationFrame(() => hiRes.classList.add("loaded"));
+                        } else {
+                            hiRes.classList.add("loaded");
+                        }
+                        collapseTimer = setTimeout(() => {
+                            collapseTimer = null;
+                            if (card.isConnected && img.isConnected && hiRes.isConnected && hiRes.complete && hiRes.naturalWidth > 0) {
+                                const finishCollapse = () => {
+                                    if (hiRes.isConnected) hiRes.remove();
+                                    if (hiResEl === hiRes) hiResEl = null;
+                                };
+                                img.src = hiRes.src;
+                                if (typeof img.decode === "function") img.decode().then(finishCollapse, finishCollapse);
+                                else finishCollapse();
+                            }
+                        }, 300);
+                        done();
+                    };
+
+                    hiRes.onload = () => {
+                        if (typeof hiRes.decode === "function") settleWithTimeout(hiRes.decode(), revealHiRes, 300);
+                        else revealHiRes();
+                    };
+
+                    hiRes.onerror = () => {
+                        isUpgrading = false;
+                        done();
+                        if (upgradeRetries < 1 && card.isConnected && canUpgradeNow()) {
+                            upgradeRetries += 1;
+                            retryTimer = setTimeout(() => {
+                                retryTimer = null;
+                                startSampleUpgrade();
+                            }, 1500);
+                        }
+                    };
+
+                    hiRes.src = item.sampleUrl;
+                }
+            });
+        };
+
+        const tryUpgrade = () => {
+            if (!card.isConnected || !img.isConnected) {
+                cleanupObserver();
+                return;
+            }
+            startSampleUpgrade();
         };
 
         const showRetryBtn = () => {
@@ -264,9 +390,18 @@ class GalleryController {
                 isBaseQueued = false;
                 isBaseLoaded = false;
                 baseMeasured = false;
+                isQueued = false;
+                isUpgrading = false;
+                isUpgraded = false;
+                upgradeRetries = 0;
+                if (hiResEl && hiResEl.parentNode) {
+                    hiResEl.remove();
+                    hiResEl = null;
+                }
                 img.classList.remove("error", "loaded");
                 mediaWrapper.classList.remove("is-loaded");
                 removeRetryBtn();
+                if (hasDistinctSample) this.upgradeTriggers.add(tryUpgrade);
                 attachObserver();
                 startBaseLoad(true);
             });
@@ -299,11 +434,16 @@ class GalleryController {
             img.classList.remove("error");
             img.classList.add("loaded");
             if (mediaWrapper) mediaWrapper.classList.add("is-loaded");
-            cleanupObserver();
+
+            if (isUpgraded || !hasDistinctSample) {
+                cleanupObserver();
+                return;
+            }
+            startSampleUpgrade();
         };
 
         const onImageError = () => {
-            if (!baseLoadStarted) return;
+            if (!baseLoadStarted || isUpgraded) return;
             sourceIndex += 1;
             if (sourceIndex < uniqueSources.length) {
                 const nextSrc = uniqueSources[sourceIndex];
@@ -346,7 +486,7 @@ class GalleryController {
                 ),
                 onSkip: () => { isBaseQueued = false; },
                 onTimeout: () => {
-                    if (isBaseLoaded || !card.isConnected) return;
+                    if (isBaseLoaded || isUpgraded || !card.isConnected) return;
                     if (img.complete && img.naturalWidth > 0) {
                         onImageLoaded(true);
                         return;
@@ -380,11 +520,14 @@ class GalleryController {
                     return;
                 }
                 isIntersecting = intersecting;
-                if (isIntersecting && !isBaseLoaded && !baseLoadStarted) {
-                    startBaseLoad(true);
+                if (isIntersecting) {
+                    if (!isBaseLoaded && !baseLoadStarted) startBaseLoad(true);
+                    else startSampleUpgrade();
                 }
             });
         };
+
+        if (hasDistinctSample) this.upgradeTriggers.add(tryUpgrade);
 
         img.addEventListener("load", () => onImageLoaded(false));
         img.addEventListener("error", onImageError);
@@ -399,6 +542,7 @@ class GalleryController {
             if (isPriority) {
                 isIntersecting = true;
                 startBaseLoad(true);
+                if (hasDistinctSample) attachObserver();
             } else if ("IntersectionObserver" in window) {
                 attachObserver();
             } else {
