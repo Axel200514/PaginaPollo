@@ -1,5 +1,5 @@
 import { NetworkService, deriveImageVariants } from "../core/services/network.service.js";
-import { TaskQueue } from "../shared/utils/image-upgrade-queue.utils.js";
+import { TaskQueue, canDirectLoadGridImage } from "../shared/utils/image-upgrade-queue.utils.js";
 
 const galleryContainer = document.getElementById("gallery-container");
 const galleryTemplate = document.getElementById("gallery-card-template");
@@ -200,22 +200,210 @@ class GalleryController {
         img.alt = item.alt || item.title || "Brahma";
         titleEl.textContent = item.title || item.alt || "Brahma";
 
-        img.addEventListener("load", () => {
+        const shouldLoadDirectSample = canDirectLoadGridImage(item.sampleUrl);
+        const candidates = shouldLoadDirectSample
+            ? [item.sampleUrl, item.thumbnailUrl]
+            : [item.thumbnailUrl, item.sampleUrl];
+        const uniqueSources = [];
+        for (const candidate of candidates) {
+            if (candidate && !uniqueSources.includes(candidate)) uniqueSources.push(candidate);
+        }
+
+        let sourceIndex = 0;
+        let baseLoadStarted = false;
+        let isBaseQueued = false;
+        let isBaseLoaded = false;
+        let baseMeasured = false;
+        let baseLoadStartedAt = 0;
+        let releaseBaseSlot = null;
+        let isIntersecting = false;
+        let retryTimer = null;
+        let retryBtn = null;
+        let isObserved = false;
+        let currentLoadedSrc = "";
+
+        const doneBaseSlot = () => {
+            if (!releaseBaseSlot) return;
+            const fn = releaseBaseSlot;
+            releaseBaseSlot = null;
+            fn();
+        };
+
+        const clearTimers = () => {
+            if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+        };
+
+        const cleanupObserver = () => {
+            clearTimers();
+            doneBaseSlot();
+            if (isObserved) {
+                isObserved = false;
+                this.unobserveCard(card);
+            }
+        };
+
+        const removeRetryBtn = () => {
+            if (retryBtn && retryBtn.parentNode) {
+                retryBtn.remove();
+                retryBtn = null;
+            }
+        };
+
+        const showRetryBtn = () => {
+            if (!mediaWrapper || retryBtn) return;
+            retryBtn = document.createElement("button");
+            retryBtn.type = "button";
+            retryBtn.className = "gallery-retry-btn";
+            retryBtn.textContent = "Reintentar";
+            retryBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                clearTimers();
+                doneBaseSlot();
+                sourceIndex = 0;
+                baseLoadStarted = false;
+                isBaseQueued = false;
+                isBaseLoaded = false;
+                baseMeasured = false;
+                img.classList.remove("error", "loaded");
+                mediaWrapper.classList.remove("is-loaded");
+                removeRetryBtn();
+                attachObserver();
+                startBaseLoad(true);
+            });
+            mediaWrapper.appendChild(retryBtn);
+        };
+
+        const onImageLoaded = (fromSyncCache = false) => {
+            isBaseLoaded = true;
+            baseLoadStarted = true;
+            currentLoadedSrc = img.currentSrc || img.src || uniqueSources[sourceIndex] || "";
+            doneBaseSlot();
+
+            if (!item.width && !item.height && img.naturalWidth > 0 && img.naturalHeight > 0 && mediaWrapper) {
+                mediaWrapper.style.aspectRatio = `${img.naturalWidth} / ${img.naturalHeight}`;
+            }
+
+            if (fromSyncCache) {
+                baseMeasured = true;
+            } else if (sourceIndex === 0 && !baseMeasured) {
+                baseMeasured = true;
+                NetworkService.measureAndRecordImageLoad(
+                    currentLoadedSrc,
+                    baseLoadStartedAt,
+                    img.loading === "eager",
+                    shouldLoadDirectSample
+                );
+            }
+
+            removeRetryBtn();
+            img.classList.remove("error");
             img.classList.add("loaded");
             if (mediaWrapper) mediaWrapper.classList.add("is-loaded");
-        });
+            cleanupObserver();
+        };
+
+        const onImageError = () => {
+            if (!baseLoadStarted) return;
+            sourceIndex += 1;
+            if (sourceIndex < uniqueSources.length) {
+                const nextSrc = uniqueSources[sourceIndex];
+                if (navigator.onLine !== false) {
+                    clearTimers();
+                    retryTimer = setTimeout(() => {
+                        retryTimer = null;
+                        if (img.isConnected && !isBaseLoaded) img.src = nextSrc;
+                        else doneBaseSlot();
+                    }, 500);
+                } else {
+                    img.src = nextSrc;
+                }
+                return;
+            }
+            doneBaseSlot();
+            NetworkService.recordImageError();
+            cleanupObserver();
+            img.classList.add("loaded", "error");
+            if (mediaWrapper) mediaWrapper.classList.add("is-loaded");
+            showRetryBtn();
+        };
+
+        const startBaseLoad = (priority = false) => {
+            if (isBaseLoaded || baseLoadStarted || isBaseQueued) return;
+            const nextSrc = uniqueSources[sourceIndex] || uniqueSources[0] || "";
+            if (!nextSrc) {
+                baseLoadStarted = true;
+                return;
+            }
+            isBaseQueued = true;
+            this.baseQueue.enqueue({
+                priority: Boolean(priority),
+                shouldRun: () => Boolean(
+                    card.isConnected &&
+                    img.isConnected &&
+                    !isBaseLoaded &&
+                    !baseLoadStarted &&
+                    (priority || isPriority || isIntersecting || !("IntersectionObserver" in window))
+                ),
+                onSkip: () => { isBaseQueued = false; },
+                onTimeout: () => {
+                    if (isBaseLoaded || !card.isConnected) return;
+                    if (img.complete && img.naturalWidth > 0) {
+                        onImageLoaded(true);
+                        return;
+                    }
+                    NetworkService.recordImageTimeout();
+                    releaseBaseSlot = null;
+                    onImageError();
+                },
+                run: (done) => {
+                    isBaseQueued = false;
+                    if (!card.isConnected || !img.isConnected || isBaseLoaded || baseLoadStarted) {
+                        done();
+                        return;
+                    }
+                    baseLoadStarted = true;
+                    releaseBaseSlot = done;
+                    baseLoadStartedAt = typeof performance !== "undefined" ? performance.now() : Date.now();
+                    img.loading = "eager";
+                    img.src = uniqueSources[sourceIndex] || uniqueSources[0];
+                    if (img.complete && img.naturalWidth > 0) onImageLoaded(true);
+                }
+            });
+        };
+
+        const attachObserver = () => {
+            if (isObserved || !("IntersectionObserver" in window)) return;
+            isObserved = true;
+            this.observeCard(card, (intersecting) => {
+                if (!card.isConnected) {
+                    cleanupObserver();
+                    return;
+                }
+                isIntersecting = intersecting;
+                if (isIntersecting && !isBaseLoaded && !baseLoadStarted) {
+                    startBaseLoad(true);
+                }
+            });
+        };
+
+        img.addEventListener("load", () => onImageLoaded(false));
+        img.addEventListener("error", onImageError);
 
         card.addEventListener("click", () => {
             if (img.classList.contains("error")) return;
             this.playClick();
-            this.lightbox.open(item, img.currentSrc || img.src);
+            this.lightbox.open(item, currentLoadedSrc);
         });
 
         const initAfterMount = () => {
-            img.src = item.sampleUrl || item.thumbnailUrl;
-            if (img.complete && img.naturalWidth > 0) {
-                img.classList.add("loaded");
-                if (mediaWrapper) mediaWrapper.classList.add("is-loaded");
+            if (isPriority) {
+                isIntersecting = true;
+                startBaseLoad(true);
+            } else if ("IntersectionObserver" in window) {
+                attachObserver();
+            } else {
+                isIntersecting = true;
+                startBaseLoad(false);
             }
         };
 
