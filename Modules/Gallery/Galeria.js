@@ -38,8 +38,14 @@ class LightboxViewer {
         this.root = null;
         this.img = null;
         this.title = null;
+        this.renderSeq = 0;
+        this.isOpen = false;
         this.scrollPosition = 0;
+        this.upgradeTimer = null;
         this.boundPreventScroll = () => window.scrollTo(0, this.scrollPosition);
+        this.boundKeydown = (e) => {
+            if (e.key === "Escape" && this.isOpen) this.close();
+        };
 
         if (template) {
             const clone = template.content.cloneNode(true);
@@ -53,14 +59,107 @@ class LightboxViewer {
                 });
             }
         }
+        window.addEventListener("keydown", this.boundKeydown);
+    }
+
+    clearTimers() {
+        if (this.upgradeTimer) {
+            clearTimeout(this.upgradeTimer);
+            this.upgradeTimer = null;
+        }
+    }
+
+    swapImage(sourceImg, targetUrl, seq, afterSwap = null) {
+        const apply = () => {
+            if (!this.isOpen || this.renderSeq !== seq || !this.img) return;
+            this.img.decoding = "sync";
+            this.img.src = targetUrl;
+            if (typeof afterSwap === "function") afterSwap();
+        };
+        if (sourceImg && typeof sourceImg.decode === "function") {
+            settleWithTimeout(sourceImg.decode(), apply, 300);
+        } else {
+            apply();
+        }
+    }
+
+    loadProgressive(urls, seq) {
+        if (urls.length === 0) return;
+
+        const loadStep = (stepIndex) => {
+            const targetUrl = urls[stepIndex];
+            if (!targetUrl || !this.isOpen || this.renderSeq !== seq) return;
+            const startedAt = typeof performance !== "undefined" ? performance.now() : Date.now();
+            let settled = false;
+            const loader = new Image();
+            loader.decoding = "async";
+
+            const finish = () => {
+                if (settled) return;
+                settled = true;
+                this.clearTimers();
+            };
+
+            loader.onload = () => {
+                finish();
+                if (!this.isOpen || this.renderSeq !== seq) return;
+                NetworkService.measureAndRecordImageLoad(targetUrl, startedAt, true, true);
+                this.swapImage(loader, targetUrl, seq, () => {
+                    if (stepIndex + 1 < urls.length && NetworkService.getAdaptiveConfig().preloadFullInLightbox) {
+                        loadStep(stepIndex + 1);
+                    }
+                });
+            };
+
+            loader.onerror = () => {
+                finish();
+                if (!this.isOpen || this.renderSeq !== seq) return;
+                NetworkService.recordImageError();
+            };
+
+            this.upgradeTimer = setTimeout(() => {
+                if (settled || !this.isOpen || this.renderSeq !== seq) return;
+                if (loader.complete && loader.naturalWidth > 0) loader.onload();
+                else loader.onerror();
+            }, 12000);
+
+            loader.src = targetUrl;
+            if (loader.complete && loader.naturalWidth > 0) loader.onload();
+        };
+
+        loadStep(0);
     }
 
     open(item, currentPreviewSrc = "") {
         if (!this.root || !this.img || !this.title || !item) return;
+
+        this.clearTimers();
+        const seq = ++this.renderSeq;
+        this.isOpen = true;
+
+        const config = NetworkService.getAdaptiveConfig();
         const titleText = item.title || item.alt || "Brahma";
         this.title.textContent = titleText;
         this.img.alt = item.alt || titleText;
-        this.img.src = item.sampleUrl || currentPreviewSrc || item.fullUrl;
+
+        const immediateSrc = currentPreviewSrc || item.thumbnailUrl || item.sampleUrl || item.fullUrl;
+        this.img.src = immediateSrc;
+
+        const upgradeSteps = [];
+        if (item.sampleUrl && item.sampleUrl !== immediateSrc) {
+            upgradeSteps.push(item.sampleUrl);
+        }
+        if (
+            config.preloadFullInLightbox &&
+            item.fullUrl &&
+            item.fullUrl !== immediateSrc &&
+            !upgradeSteps.includes(item.fullUrl)
+        ) {
+            upgradeSteps.push(item.fullUrl);
+        }
+
+        this.loadProgressive(upgradeSteps, seq);
+
         this.scrollPosition = window.scrollY;
         window.addEventListener("scroll", this.boundPreventScroll);
         document.body.classList.add("lightbox-open");
@@ -70,6 +169,9 @@ class LightboxViewer {
 
     close() {
         if (!this.root) return;
+        this.isOpen = false;
+        this.renderSeq += 1;
+        this.clearTimers();
         this.root.classList.remove("active");
         document.body.classList.remove("lightbox-open");
         document.documentElement.classList.remove("lightbox-open");
