@@ -9,25 +9,21 @@
     <meta name="author" content="Los Reyes Brahma">
     <meta name="developer" content="Axel200514">
     <meta name="robots" content="noindex, nofollow">
-    
-    <!-- Open Graph para compartir en redes sociales -->
     <meta property="og:title" content="Galería - Brahma Premium">
     <meta property="og:description" content="Galería visual de nuestros ejemplares de pollos Brahma.">
     <meta property="og:type" content="website">
-
-    <!-- Favicon -->
     <link rel="icon" type="image/png" href="../../Styles/Images/Logo.png">
     <link rel="apple-touch-icon" href="../../Styles/Images/Logo.png">
-
+    <link rel="preconnect" href="https://ik.imagekit.io" crossorigin>
     <link rel="stylesheet" href="../../Styles/Variables.css">
     <link rel="stylesheet" href="../../Styles/Reset.css">
     <link rel="stylesheet" href="../../Styles/Utilities.css">
     <link rel="stylesheet" href="../../Styles/Layout.css">
 </head>
 <body>
-    <nav class="navbar" style="padding-top: 20px; padding-bottom: 20px;">
-        <div class="logo" style="margin: 0 auto; display: flex; justify-content: center;">
-            <img src="../../Styles/Images/Logo.png" alt="Brahma Logo" style="height: 180px; width: auto; object-fit: contain;">
+    <nav class="navbar gallery-navbar">
+        <div class="logo gallery-logo">
+            <img src="../../Styles/Images/Logo.png" alt="Brahma Logo" width="180" height="180" decoding="async" class="gallery-logo-img">
         </div>
     </nav>
     <section class="gallery-fullpage">
@@ -35,14 +31,24 @@
     </section>
     <template id="gallery-card-template">
         <article class="gallery-card">
-            <img src="" alt="" class="gallery-img" loading="lazy">
-            <div class="gallery-overlay">
-                <h3 class="gallery-title"></h3>
+            <div class="gallery-media-wrapper">
+                <img src="" alt="" class="gallery-img" width="800" height="1000" loading="lazy" decoding="async">
+                <div class="gallery-overlay">
+                    <h3 class="gallery-title"></h3>
+                </div>
             </div>
         </article>
     </template>
+    <template id="lightbox-template">
+        <div class="image-lightbox" id="image-lightbox">
+            <div class="lightbox-content-wrapper">
+                <img src="" alt="Imagen ampliada" class="lightbox-img" decoding="async">
+                <h3 class="gallery-title image-lightbox-title"></h3>
+            </div>
+        </div>
+    </template>
     <footer class="footer">
-        <p>&copy; 2026 <a href="https://github.com/Axel200514" target="_blank" style="color: inherit; text-decoration: none;" title="Desarrollador: Axel200514">Brahma</a>. Todos los derechos reservados.</p>
+        <p>&copy; 2026 <a href="https://github.com/Axel200514" target="_blank" rel="noopener noreferrer" class="footer-brand-link" title="Desarrollador: Axel200514">Brahma</a>. Todos los derechos reservados.</p>
     </footer>
     <a href="../../index.html" class="floating-back-btn" title="Volver al Inicio" aria-label="Volver al Inicio">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -58,21 +64,21 @@
             <p class="modal-desc">Déjanos saber por dónde prefieres que hablemos y nos pondremos en contacto contigo a la brevedad.</p>
             <div class="social-contact-grid">
                 <button class="social-btn" data-network="WhatsApp">
-                    <img src="../../Styles/Images/whatsapp.svg" alt="WhatsApp" class="social-icon">
+                    <img src="../../Styles/Images/whatsapp.svg" alt="WhatsApp" width="40" height="40" class="social-icon">
                     <div class="social-info">
                         <span class="social-name">WhatsApp</span>
                         <span class="social-desc">Atención inmediata</span>
                     </div>
                 </button>
                 <button class="social-btn" data-network="Messenger">
-                    <img src="../../Styles/Images/messenger.svg" alt="Messenger" class="social-icon">
+                    <img src="../../Styles/Images/messenger.svg" alt="Messenger" width="56" height="56" class="social-icon">
                     <div class="social-info">
                         <span class="social-name">Messenger</span>
                         <span class="social-desc">Página de Facebook</span>
                     </div>
                 </button>
                 <button class="social-btn" data-network="Instagram">
-                    <img src="../../Styles/Images/instagram.svg" alt="Instagram" class="social-icon">
+                    <img src="../../Styles/Images/instagram.svg" alt="Instagram" width="40" height="40" class="social-icon">
                     <div class="social-info">
                         <span class="social-name">Instagram</span>
                         <span class="social-desc">Mensaje Directo</span>
@@ -80,8 +86,8 @@
                 </button>
             </div>
             <div class="modal-disclaimer-alert">
-                <p style="margin: 0; font-size: 0.95rem; line-height: 1.5;">
-                    <strong>⚠️ ATENCIÓN:</strong><br>
+                <p class="modal-disclaimer-text">
+                    <strong>ATENCIÓN:</strong><br>
                     • Ventas exclusivas para <strong>Nicaragua</strong>.<br>
                     • Todo el proceso de entrega es <strong>100% presencial</strong>.<br>
                     • <strong>NO</strong> realizamos envíos a los departamentos.
@@ -89,6 +95,6 @@
             </div>
         </div>
     </div>
-    <script src="Galeria.js"></script>
+    <script type="module" src="Galeria.js"></script>
 </body>
 </html>
