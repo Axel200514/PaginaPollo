@@ -51,8 +51,7 @@ async function fetchAllImages() {
     });
 
     if (!response.ok) {
-      const errorText = await response.text();
-      throw new Error(`ImageKit API error (${response.status}): ${errorText}`);
+      throw new Error(`ImageKit API error (${response.status})`);
     }
 
     const batch = await response.json();
@@ -69,8 +68,17 @@ async function fetchAllImages() {
 async function main() {
   const allFiles = await fetchAllImages();
 
+  const isSafeImageKitUrl = (value) => {
+    try {
+      const parsed = new URL(value);
+      return parsed.protocol === 'https:' && parsed.hostname === 'ik.imagekit.io';
+    } catch {
+      return false;
+    }
+  };
+
   const images = allFiles
-    .filter((file) => file.type === 'file' && !IGNORED_FILES.has(file.name))
+    .filter((file) => file.type === 'file' && !IGNORED_FILES.has(file.name) && isSafeImageKitUrl(file.url))
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
     .map((file) => {
       const title = formatTitle(file);

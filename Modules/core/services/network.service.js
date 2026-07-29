@@ -1,24 +1,45 @@
+export function isImageKitUrl(rawUrl) {
+  if (typeof rawUrl !== "string") return false;
+  try {
+    const parsed = new URL(rawUrl.trim());
+    return parsed.protocol === "https:" && parsed.hostname === "ik.imagekit.io";
+  } catch {
+    return false;
+  }
+}
+
+export function sanitizeImageUrl(rawUrl) {
+  if (typeof rawUrl !== "string") return "";
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return "";
+  if (isImageKitUrl(trimmed)) return trimmed;
+  if (/^(?:\.\.?\/|\/(?!\/))/.test(trimmed) && !/[\r\n\t]/.test(trimmed)) {
+    return trimmed;
+  }
+  return "";
+}
+
 export function buildImageKitUrl(rawUrl, transformation) {
-  if (typeof rawUrl !== "string" || !rawUrl.includes("ik.imagekit.io")) {
-    return rawUrl || "";
+  if (!isImageKitUrl(rawUrl)) {
+    return sanitizeImageUrl(rawUrl);
   }
   try {
-    const parsed = new URL(rawUrl);
+    const parsed = new URL(rawUrl.trim());
     if (transformation) {
       parsed.searchParams.set("tr", transformation);
     }
     return parsed.toString();
   } catch {
-    return rawUrl;
+    return "";
   }
 }
 
 export function deriveImageVariants(item) {
-  const baseSrc = item && typeof item.src === "string" ? item.src.trim() : "";
+  const baseSrc = sanitizeImageUrl(item && typeof item.src === "string" ? item.src : "");
   const width = item && typeof item.width === "number" && item.width > 0 ? item.width : 0;
   const height = item && typeof item.height === "number" && item.height > 0 ? item.height : 0;
 
-  if (!baseSrc.includes("ik.imagekit.io")) {
+  if (!isImageKitUrl(baseSrc)) {
     return {
       width,
       height,
