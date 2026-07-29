@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://ik.imagekit.io; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>Galería - Brahma</title>
     <meta name="description" content="Galería visual de nuestros ejemplares de pollos Brahma.">
     <meta name="keywords" content="galeria brahma, fotos de pollos brahma, aves ornamentales, criadero brahma, imagenes de brahma">
@@ -23,7 +25,7 @@
 <body>
     <nav class="navbar gallery-navbar">
         <div class="logo gallery-logo">
-            <img src="../../Styles/Images/Logo.png" alt="Brahma Logo" width="180" height="180" decoding="async" class="gallery-logo-img">
+            <img src="../../Styles/Images/Logo.png" alt="Brahma Logo" width="990" height="1141" decoding="async" class="gallery-logo-img">
         </div>
     </nav>
     <section class="gallery-fullpage">
@@ -48,7 +50,7 @@
         </div>
     </template>
     <footer class="footer">
-        <p>&copy; 2026 <a href="https://github.com/Axel200514" target="_blank" rel="noopener noreferrer" class="footer-brand-link" title="Desarrollador: Axel200514">Brahma</a>. Todos los derechos reservados.</p>
+        <p>&copy; <span id="copyright-year">2026</span> <a href="https://github.com/Axel200514" target="_blank" rel="noopener noreferrer" class="footer-brand-link" title="Desarrollador: Axel200514">Brahma</a>. Todos los derechos reservados.</p>
     </footer>
     <a href="../../index.html" class="floating-back-btn" title="Volver al Inicio" aria-label="Volver al Inicio">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

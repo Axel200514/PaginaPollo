@@ -1,4 +1,10 @@
 document.addEventListener('DOMContentLoaded', () => {
+    const copyrightYearEl = document.getElementById('copyright-year');
+    if (copyrightYearEl) {
+        const startYear = 2026;
+        const currentYear = new Date().getFullYear();
+        copyrightYearEl.textContent = currentYear > startYear ? `${startYear}-${currentYear}` : String(startYear);
+    }
     const accordionItems = document.querySelectorAll('.accordion-item');
     accordionItems.forEach(item => {
         const header = item.querySelector('.accordion-header');
@@ -52,7 +58,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 redirectUrl = `https://ig.me/m/${INSTAGRAM_USERNAME}`;
             }
             if (redirectUrl) {
-                window.open(redirectUrl, '_blank');
+                window.open(redirectUrl, '_blank', 'noopener,noreferrer');
                 closeModal();
             }
         });

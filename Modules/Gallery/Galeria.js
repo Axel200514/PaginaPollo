@@ -1,4 +1,4 @@
-import { NetworkService, deriveImageVariants } from "../core/services/network.service.js";
+import { NetworkService, deriveImageVariants, isImageKitUrl } from "../core/services/network.service.js";
 import {
     TaskQueue,
     canAutoUpgradeImage,
@@ -38,6 +38,7 @@ class LightboxViewer {
         this.root = null;
         this.img = null;
         this.title = null;
+        this.activeDims = null;
         this.renderSeq = 0;
         this.isOpen = false;
         this.scrollPosition = 0;
@@ -45,6 +46,9 @@ class LightboxViewer {
         this.boundPreventScroll = () => window.scrollTo(0, this.scrollPosition);
         this.boundKeydown = (e) => {
             if (e.key === "Escape" && this.isOpen) this.close();
+        };
+        this.boundResize = () => {
+            if (this.isOpen) this.applyBoxSize();
         };
 
         if (template) {
@@ -60,6 +64,24 @@ class LightboxViewer {
             }
         }
         window.addEventListener("keydown", this.boundKeydown);
+        window.addEventListener("resize", this.boundResize);
+    }
+
+    applyBoxSize() {
+        if (!this.img) return;
+        if (!this.activeDims || this.activeDims.width <= 0 || this.activeDims.height <= 0) {
+            this.img.style.removeProperty("--lb-w");
+            this.img.style.removeProperty("--lb-h");
+            return;
+        }
+        const { width, height, maxNativeWidth } = this.activeDims;
+        const targetW = maxNativeWidth > 0 ? Math.min(maxNativeWidth, width) : width;
+        const targetH = targetW * (height / width);
+        const maxW = window.innerWidth * 0.9;
+        const maxH = window.innerHeight * (window.innerWidth <= 1024 ? 0.75 : 0.9);
+        const scale = Math.min(maxW / targetW, maxH / targetH, 1);
+        this.img.style.setProperty("--lb-w", `${Math.round(targetW * scale)}px`);
+        this.img.style.setProperty("--lb-h", `${Math.round(targetH * scale)}px`);
     }
 
     clearTimers() {
@@ -130,7 +152,7 @@ class LightboxViewer {
         loadStep(0);
     }
 
-    open(item, currentPreviewSrc = "") {
+    open(item, currentPreviewSrc = "", fallbackDims = null) {
         if (!this.root || !this.img || !this.title || !item) return;
 
         this.clearTimers();
@@ -141,6 +163,14 @@ class LightboxViewer {
         const titleText = item.title || item.alt || "Brahma";
         this.title.textContent = titleText;
         this.img.alt = item.alt || titleText;
+
+        const natW = item.width > 0 ? item.width : (fallbackDims?.width || 0);
+        const natH = item.height > 0 ? item.height : (fallbackDims?.height || 0);
+        const isImageKit = isImageKitUrl(item.src);
+        this.activeDims = natW > 0 && natH > 0
+            ? { width: natW, height: natH, maxNativeWidth: isImageKit ? 1600 : 0 }
+            : null;
+        this.applyBoxSize();
 
         const immediateSrc = currentPreviewSrc || item.thumbnailUrl || item.sampleUrl || item.fullUrl;
         this.img.src = immediateSrc;
@@ -637,7 +667,10 @@ class GalleryController {
         card.addEventListener("click", () => {
             if (img.classList.contains("error")) return;
             this.playClick();
-            this.lightbox.open(item, currentLoadedSrc);
+            this.lightbox.open(item, currentLoadedSrc, {
+                width: img.naturalWidth,
+                height: img.naturalHeight
+            });
         });
 
         const initAfterMount = () => {
@@ -688,6 +721,13 @@ if (galleryContainer && galleryTemplate) {
         })
         .then((data) => controller.render(data.aves || []))
         .catch(() => {});
+}
+
+const copyrightYearEl = document.getElementById("copyright-year");
+if (copyrightYearEl) {
+    const startYear = 2026;
+    const currentYear = new Date().getFullYear();
+    copyrightYearEl.textContent = currentYear > startYear ? `${startYear}-${currentYear}` : String(startYear);
 }
 
 const contactModal = document.getElementById("contactModal");
