@@ -1,6 +1,7 @@
 html {
     scrollbar-gutter: stable;
     overflow-x: hidden;
+    scroll-behavior: smooth;
 }
 * {
     margin: 0;
@@ -11,18 +12,26 @@ body {
     font-family: var(--font-body);
     background-color: var(--bg-primary);
     color: var(--text-main);
-    line-height: 1.6;
+    line-height: 1.65;
     overflow-x: hidden;
-    border-top: 6px solid var(--accent);
+    border-top: 4px solid var(--accent);
     position: relative;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
 }
 ::selection {
     background-color: var(--accent);
     color: #fff;
 }
+:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
 h1, h2, h3, .logo {
     font-family: var(--font-heading);
     font-weight: 600;
+    letter-spacing: -0.02em;
 }
 img {
     -webkit-user-drag: none;
@@ -30,4 +39,9 @@ img {
     -webkit-user-select: none;
     user-select: none;
     pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
 }

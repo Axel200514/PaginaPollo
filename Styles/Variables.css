@@ -4,33 +4,48 @@
     src: url('Fonts/Outfit-Regular.woff2') format('woff2');
     font-weight: 400;
     font-style: normal;
+    font-display: swap;
 }
 @font-face {
     font-family: 'Outfit';
     src: url('Fonts/Outfit-SemiBold.woff2') format('woff2');
     font-weight: 600;
     font-style: normal;
+    font-display: swap;
 }
 @font-face {
     font-family: 'Cormorant Garamond';
     src: url('Fonts/CormorantGaramond-SemiBold.woff2') format('woff2');
     font-weight: 600;
     font-style: normal;
+    font-display: swap;
 }
 @font-face {
     font-family: 'Cormorant Garamond';
     src: url('Fonts/CormorantGaramond-Bold.woff2') format('woff2');
     font-weight: 700;
     font-style: normal;
+    font-display: swap;
 }
 :root {
-    --bg-primary: #F7F5F0;     
-    --bg-secondary: #EBE8DF;   
-    --text-main: #2C2C2C;      
-    --text-muted: #595959;     
-    --accent: #B89768;         
-    --accent-hover: #A08055;
+    --bg-primary: #FAF8F4;
+    --bg-secondary: #F1EDE4;
+    --surface-elevated: #FFFFFF;
+    --text-main: #1F1E1B;
+    --text-muted: #52504B;
+    --accent: #B3905E;
+    --accent-hover: #997848;
+    --accent-soft: rgba(179, 144, 94, 0.1);
+    --border-subtle: rgba(31, 30, 27, 0.08);
+    --border-accent: rgba(179, 144, 94, 0.28);
+    --radius-sm: 6px;
+    --radius-md: 12px;
+    --radius-lg: 18px;
+    --shadow-sm: 0 4px 14px -4px rgba(31, 30, 27, 0.06);
+    --shadow-md: 0 14px 34px -10px rgba(31, 30, 27, 0.1);
+    --shadow-lg: 0 28px 60px -16px rgba(31, 30, 27, 0.16);
+    --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     --font-heading: 'Cormorant Garamond', serif;
     --font-body: 'Outfit', sans-serif;
-    --max-width: 1200px;
+    --max-width: 1520px;
 }
