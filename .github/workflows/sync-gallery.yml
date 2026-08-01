@@ -3,7 +3,7 @@ name: Sync Gallery from ImageKit
 on:
   workflow_dispatch:
   schedule:
-    - cron: '0 6 * * *'
+    - cron: '0 */6 * * *'
 
 permissions:
   contents: write
@@ -23,7 +23,7 @@ jobs:
       - name: Sync ImageKit images to galeria.json
         env:
           IMAGEKIT_PRIVATE_KEY: ${{ secrets.IMAGEKIT_PRIVATE_KEY }}
-          IMAGEKIT_FOLDER: '/'
+          IMAGEKIT_FOLDER: '/Galeria/'
         run: node scripts/sync-imagekit.mjs
 
       - name: Commit and push updated galeria.json

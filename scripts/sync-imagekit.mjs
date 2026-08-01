@@ -1,8 +1,13 @@
 import { writeFile } from 'node:fs/promises';
 import path from 'node:path';
 
+function normalizeFolder(rawFolder) {
+  const cleaned = (rawFolder || '/Galeria').trim().replace(/^\/+|\/+$/g, '');
+  return cleaned ? `/${cleaned}/` : '/';
+}
+
 const PRIVATE_KEY = process.env.IMAGEKIT_PRIVATE_KEY;
-const FOLDER = (process.env.IMAGEKIT_FOLDER || '/').trim();
+const FOLDER = normalizeFolder(process.env.IMAGEKIT_FOLDER);
 const OUTPUT_PATH = path.resolve('Modules/Gallery/galeria.json');
 const IGNORED_FILES = new Set(['default-image.jpg']);
 
@@ -13,13 +18,25 @@ if (!PRIVATE_KEY) {
 
 const authHeader = `Basic ${Buffer.from(`${PRIVATE_KEY}:`).toString('base64')}`;
 
+function stripImageKitSuffix(baseName) {
+  const match = baseName.match(/^(.+)_([A-Za-z0-9_-]{8,10})$/);
+  if (!match) return baseName;
+  const suffix = match[2];
+  const looksRandom =
+    /[a-z][A-Z]/.test(suffix) ||
+    /[A-Z]{2}[a-z]/.test(suffix) ||
+    (/[a-zA-Z]/.test(suffix) && /\d/.test(suffix)) ||
+    /[_-]$/.test(suffix);
+  return looksRandom ? match[1] : baseName;
+}
+
 function formatTitle(file) {
   const customTitle = file.customMetadata?.title;
   if (typeof customTitle === 'string' && customTitle.trim()) {
     return customTitle.trim();
   }
 
-  const baseName = file.name.replace(/\.[^/.]+$/, '');
+  const baseName = stripImageKitSuffix(file.name.replace(/\.[^/.]+$/, ''));
   const cleaned = baseName
     .replace(/[_-]+/g, ' ')
     .replace(/\s+/g, ' ')
