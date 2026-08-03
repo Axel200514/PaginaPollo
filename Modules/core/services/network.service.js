@@ -35,37 +35,32 @@ export function buildImageKitUrl(rawUrl, transformation) {
 }
 
 export function deriveImageVariants(item) {
-  const baseSrc = sanitizeImageUrl(item && typeof item.src === "string" ? item.src : "");
-  const width = item && typeof item.width === "number" && item.width > 0 ? item.width : 0;
-  const height = item && typeof item.height === "number" && item.height > 0 ? item.height : 0;
+  const baseSrc = sanitizeImageUrl(item?.src);
+  const width = typeof item?.width === "number" && item.width > 0 ? item.width : 0;
+  const height = typeof item?.height === "number" && item.height > 0 ? item.height : 0;
 
   if (!isImageKitUrl(baseSrc)) {
+    return { width, height, thumbnailUrl: baseSrc, sampleUrl: baseSrc, fullUrl: baseSrc };
+  }
+
+  if (isImageKitUrl(item?.thumbnailUrl) && isImageKitUrl(item?.sampleUrl) && isImageKitUrl(item?.fullUrl)) {
     return {
       width,
       height,
-      thumbnailUrl: baseSrc,
-      sampleUrl: baseSrc,
-      fullUrl: baseSrc
+      thumbnailUrl: item.thumbnailUrl.trim(),
+      sampleUrl: item.sampleUrl.trim(),
+      fullUrl: item.fullUrl.trim()
     };
   }
 
-  const thumbWidth = width > 0 ? Math.min(320, width) : 320;
-  const sampleWidth = width > 0 ? Math.min(800, width) : 800;
-  const fullWidth = width > 0 ? Math.min(1600, width) : 1600;
-
-  const thumbnailUrl = buildImageKitUrl(baseSrc, `f-auto,q-60,w-${thumbWidth}`);
-  const sampleUrl = buildImageKitUrl(baseSrc, `f-auto,q-80,w-${sampleWidth}`);
+  const pickWidth = (max) => (width > 0 ? Math.min(max, width) : max);
+  const thumbnailUrl = buildImageKitUrl(baseSrc, `f-auto,q-60,w-${pickWidth(320)}`);
+  const sampleUrl = buildImageKitUrl(baseSrc, `f-auto,q-80,w-${pickWidth(800)}`);
   const fullUrl = width > 0 && width <= 800
     ? sampleUrl
-    : buildImageKitUrl(baseSrc, `f-auto,q-85,w-${fullWidth}`);
+    : buildImageKitUrl(baseSrc, `f-auto,q-85,w-${pickWidth(1600)}`);
 
-  return {
-    width,
-    height,
-    thumbnailUrl,
-    sampleUrl,
-    fullUrl
-  };
+  return { width, height, thumbnailUrl, sampleUrl, fullUrl };
 }
 
 export class NetworkService {
