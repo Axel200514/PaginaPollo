@@ -29,9 +29,10 @@
         </div>
         <div class="nav-links">
             <a href="./Modules/Gallery/Galeria.html" class="nav-link" title="Ver Galería de Pollos Brahma">Galería</a>
-            <button class="btn-primary open-modal">Contactar</button>
+            <button type="button" class="btn-primary open-modal">Contactar</button>
         </div>
     </nav>
+    <main id="main-content">
     <header class="hero">
         <div class="hero-bg-accent"></div>
         <div class="hero-bg-text">BRAHMA</div>
@@ -39,7 +40,7 @@
             <div class="accent-line"></div>
             <h1 class="hero-title">Majestuosidad en cada pluma.</h1>
             <p class="hero-subtitle">Descubre a los "Reyes de las Aves". Crianza de pollos Brahma con dedicación y excelencia.</p>
-            <button class="btn-primary open-modal">Conoce Más</button>
+            <button type="button" class="btn-primary open-modal">Conoce Más</button>
         </div>
         <div class="hero-image-wrapper">
             <img src="./Styles/Images/hero_landscape.jpg" alt="Majestuoso Gallo Brahma" width="1200" height="896" decoding="async" fetchpriority="high" class="hero-img">
@@ -66,7 +67,7 @@
                 <h3 class="subsection-title">Sobre la Raza Brahma</h3>
                 <div class="accordion-container">
                     <div class="accordion-item">
-                        <button class="accordion-header">
+                        <button type="button" class="accordion-header" aria-expanded="false">
                             Origen e Historia
                             <span class="icon">+</span>
                         </button>
@@ -75,7 +76,7 @@
                         </div>
                     </div>
                     <div class="accordion-item">
-                        <button class="accordion-header">
+                        <button type="button" class="accordion-header" aria-expanded="false">
                             Tamaño y Peso
                             <span class="icon">+</span>
                         </button>
@@ -84,7 +85,7 @@
                         </div>
                     </div>
                     <div class="accordion-item">
-                        <button class="accordion-header">
+                        <button type="button" class="accordion-header" aria-expanded="false">
                             Temperamento
                             <span class="icon">+</span>
                         </button>
@@ -93,7 +94,7 @@
                         </div>
                     </div>
                     <div class="accordion-item">
-                        <button class="accordion-header">
+                        <button type="button" class="accordion-header" aria-expanded="false">
                             Producción de Huevos
                             <span class="icon">+</span>
                         </button>
@@ -102,7 +103,7 @@
                         </div>
                     </div>
                     <div class="accordion-item">
-                        <button class="accordion-header">
+                        <button type="button" class="accordion-header" aria-expanded="false">
                             Características Físicas
                             <span class="icon">+</span>
                         </button>
@@ -114,30 +115,31 @@
             </div>
         </div>
     </section>
+    </main>
     <footer class="footer">
         <p>&copy; <span id="copyright-year">2026</span> <a href="https://github.com/Axel200514" target="_blank" rel="noopener noreferrer" class="footer-brand-link" title="Desarrollador: Axel200514">Brahma</a>. Todos los derechos reservados.</p>
     </footer>
-    <div class="modal-overlay" id="contactModal">
+    <div class="modal-overlay" id="contactModal" role="dialog" aria-modal="true" aria-labelledby="contact-modal-title">
         <div class="modal-content">
-            <button class="close-modal" aria-label="Cerrar modal">&times;</button>
-            <h2 class="modal-title">Contáctanos</h2>
+            <button type="button" class="close-modal" aria-label="Cerrar modal">&times;</button>
+            <h2 class="modal-title" id="contact-modal-title">Contáctanos</h2>
             <p class="modal-desc">Déjanos saber por dónde prefieres que hablemos y nos pondremos en contacto contigo a la brevedad.</p>
             <div class="social-contact-grid">
-                <button class="social-btn" data-network="WhatsApp">
+                <button type="button" class="social-btn" data-network="WhatsApp">
                     <img src="./Styles/Images/whatsapp.svg" alt="WhatsApp" width="40" height="40" loading="lazy" decoding="async" class="social-icon">
                     <div class="social-info">
                         <span class="social-name">WhatsApp</span>
                         <span class="social-desc">Atención inmediata</span>
                     </div>
                 </button>
-                <button class="social-btn" data-network="Messenger">
+                <button type="button" class="social-btn" data-network="Messenger">
                     <img src="./Styles/Images/messenger.svg" alt="Messenger" width="56" height="56" loading="lazy" decoding="async" class="social-icon">
                     <div class="social-info">
                         <span class="social-name">Messenger</span>
                         <span class="social-desc">Página de Facebook</span>
                     </div>
                 </button>
-                <button class="social-btn" data-network="Instagram">
+                <button type="button" class="social-btn" data-network="Instagram">
                     <img src="./Styles/Images/instagram.svg" alt="Instagram" width="40" height="40" loading="lazy" decoding="async" class="social-icon">
                     <div class="social-info">
                         <span class="social-name">Instagram</span>
@@ -155,6 +157,6 @@
             </div>
         </div>
     </div>
-    <script src="./Modules/Pagina Principal/script.js"></script>
+    <script type="module" src="./Modules/Pagina Principal/script.js"></script>
 </body>
 </html>
