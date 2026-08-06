@@ -1,4 +1,5 @@
 import { NetworkService, deriveImageVariants, isImageKitUrl } from "../core/services/network.service.js";
+import { initCopyrightYear, initContactModal } from "../shared/utils/site-ui.utils.js";
 import {
     TaskQueue,
     canAutoUpgradeImage,
@@ -709,73 +710,39 @@ class GalleryController {
     }
 }
 
+const GALLERY_API_URL = "https://pollos.marcuslvl13.workers.dev";
+
+async function fetchGalleryJson(url, timeoutMs = 6000) {
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    try {
+        const response = await fetch(url, controller ? { signal: controller.signal } : undefined);
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+        if (!data || !Array.isArray(data.aves)) throw new Error("Invalid gallery payload");
+        return data.aves;
+    } finally {
+        if (timer) clearTimeout(timer);
+    }
+}
+
+async function loadGalleryItems() {
+    try {
+        return await fetchGalleryJson(GALLERY_API_URL, 6000);
+    } catch {
+        return fetchGalleryJson(`galeria.json?t=${Date.now()}`, 6000);
+    }
+}
+
 if (galleryContainer && galleryTemplate) {
     const playClick = createAudioPlayer();
     const lightbox = new LightboxViewer(lightboxTemplate);
     const controller = new GalleryController(galleryContainer, galleryTemplate, lightbox, playClick);
 
-    fetch(`galeria.json?t=${Date.now()}`)
-        .then((response) => {
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            return response.json();
-        })
-        .then((data) => controller.render(data.aves || []))
+    loadGalleryItems()
+        .then((items) => controller.render(items))
         .catch(() => {});
 }
 
-const copyrightYearEl = document.getElementById("copyright-year");
-if (copyrightYearEl) {
-    const startYear = 2026;
-    const currentYear = new Date().getFullYear();
-    copyrightYearEl.textContent = currentYear > startYear ? `${startYear}-${currentYear}` : String(startYear);
-}
-
-const contactModal = document.getElementById("contactModal");
-const openBtns = document.querySelectorAll(".open-modal");
-const closeBtn = document.querySelector(".close-modal");
-
-if (contactModal && closeBtn) {
-    const openContactModal = () => {
-        if (document.activeElement) document.activeElement.blur();
-        contactModal.classList.add("active");
-        document.body.style.overflow = "hidden";
-        document.body.classList.add("modal-open");
-    };
-    const closeContactModal = () => {
-        contactModal.classList.remove("active");
-        document.body.style.overflow = "";
-        document.body.classList.remove("modal-open");
-    };
-    openBtns.forEach((btn) => btn.addEventListener("click", openContactModal));
-    closeBtn.addEventListener("click", closeContactModal);
-    contactModal.addEventListener("click", (e) => {
-        if (e.target === contactModal) {
-            closeContactModal();
-        }
-    });
-
-    const socialBtns = document.querySelectorAll(".social-btn");
-    const WHATSAPP_NUMBER = atob("NTc0MzQxMDY=");
-    const MESSENGER_USERNAME = "TU_PAGINA_O_USUARIO_MESSENGER";
-    const INSTAGRAM_USERNAME = "TU_USUARIO_INSTAGRAM";
-    const DEFAULT_MESSAGE = "Hola, me interesan los pollos Brahma";
-    const ENCODED_MSG = encodeURIComponent(DEFAULT_MESSAGE);
-
-    socialBtns.forEach((btn) => {
-        btn.addEventListener("click", () => {
-            const network = btn.getAttribute("data-network");
-            let redirectUrl = "";
-            if (network === "WhatsApp") {
-                redirectUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${ENCODED_MSG}`;
-            } else if (network === "Messenger") {
-                redirectUrl = `https://m.me/${MESSENGER_USERNAME}?text=${ENCODED_MSG}`;
-            } else if (network === "Instagram") {
-                redirectUrl = `https://ig.me/m/${INSTAGRAM_USERNAME}`;
-            }
-            if (redirectUrl) {
-                window.open(redirectUrl, "_blank", "noopener,noreferrer");
-                closeContactModal();
-            }
-        });
-    });
-}
+initCopyrightYear();
+initContactModal();

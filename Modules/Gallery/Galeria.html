@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://ik.imagekit.io; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://ik.imagekit.io; font-src 'self'; connect-src 'self' https://pollos.marcuslvl13.workers.dev; object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <title>Galería - Brahma</title>
     <meta name="description" content="Galería visual de nuestros ejemplares de pollos Brahma.">
@@ -16,6 +16,7 @@
     <meta property="og:type" content="website">
     <link rel="icon" type="image/png" href="../../Styles/Images/Logo.png">
     <link rel="apple-touch-icon" href="../../Styles/Images/Logo.png">
+    <link rel="preconnect" href="https://pollos.marcuslvl13.workers.dev" crossorigin>
     <link rel="preconnect" href="https://ik.imagekit.io" crossorigin>
     <link rel="stylesheet" href="../../Styles/Variables.css">
     <link rel="stylesheet" href="../../Styles/Reset.css">
@@ -28,9 +29,9 @@
             <img src="../../Styles/Images/Logo.png" alt="Brahma Logo" width="990" height="1141" decoding="async" class="gallery-logo-img">
         </div>
     </nav>
-    <section class="gallery-fullpage">
+    <main class="gallery-fullpage" id="main-content">
         <div class="gallery-grid" id="gallery-container"></div>
-    </section>
+    </main>
     <template id="gallery-card-template">
         <article class="gallery-card">
             <div class="gallery-media-wrapper">
@@ -44,7 +45,7 @@
     <template id="lightbox-template">
         <div class="image-lightbox" id="image-lightbox">
             <div class="lightbox-content-wrapper">
-                <img src="" alt="Imagen ampliada" class="lightbox-img" decoding="async">
+                <img src="" alt="Imagen ampliada" width="1600" height="900" class="lightbox-img" decoding="async">
                 <h3 class="gallery-title image-lightbox-title"></h3>
             </div>
         </div>
@@ -58,28 +59,28 @@
             <polyline points="12 19 5 12 12 5"></polyline>
         </svg>
     </a>
-    <button class="btn-primary floating-contact-btn open-modal">Contactar</button>
-    <div class="modal-overlay" id="contactModal">
+    <button type="button" class="btn-primary floating-contact-btn open-modal">Contactar</button>
+    <div class="modal-overlay" id="contactModal" role="dialog" aria-modal="true" aria-labelledby="contact-modal-title">
         <div class="modal-content">
-            <button class="close-modal" aria-label="Cerrar modal">&times;</button>
-            <h2 class="modal-title">Contáctanos</h2>
+            <button type="button" class="close-modal" aria-label="Cerrar modal">&times;</button>
+            <h2 class="modal-title" id="contact-modal-title">Contáctanos</h2>
             <p class="modal-desc">Déjanos saber por dónde prefieres que hablemos y nos pondremos en contacto contigo a la brevedad.</p>
             <div class="social-contact-grid">
-                <button class="social-btn" data-network="WhatsApp">
+                <button type="button" class="social-btn" data-network="WhatsApp">
                     <img src="../../Styles/Images/whatsapp.svg" alt="WhatsApp" width="40" height="40" class="social-icon">
                     <div class="social-info">
                         <span class="social-name">WhatsApp</span>
                         <span class="social-desc">Atención inmediata</span>
                     </div>
                 </button>
-                <button class="social-btn" data-network="Messenger">
+                <button type="button" class="social-btn" data-network="Messenger">
                     <img src="../../Styles/Images/messenger.svg" alt="Messenger" width="56" height="56" class="social-icon">
                     <div class="social-info">
                         <span class="social-name">Messenger</span>
                         <span class="social-desc">Página de Facebook</span>
                     </div>
                 </button>
-                <button class="social-btn" data-network="Instagram">
+                <button type="button" class="social-btn" data-network="Instagram">
                     <img src="../../Styles/Images/instagram.svg" alt="Instagram" width="40" height="40" class="social-icon">
                     <div class="social-info">
                         <span class="social-name">Instagram</span>
