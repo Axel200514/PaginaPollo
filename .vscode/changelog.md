@@ -1,5 +1,35 @@
 CHANGELOG
 
+[2026-08-07] Live Gallery Proxy, Security & Refactor
+
+- Connected the gallery to a live Cloudflare Worker endpoint with edge caching and automatic fallback to local galeria.json.
+- Delegated ImageKit responsive variant generation (thumbnail, sample, full) to the Worker and added strict client-side URL validation.
+- Added unique filename suffix stripping so duplicate uploads display clean titles in the gallery.
+- Updated Content-Security-Policy (connect-src) and added preconnect hints for the live gallery endpoint.
+- Extracted shared copyright year and contact modal logic into Modules/shared/utils/site-ui.utils.js, removing duplicated code across Home and Gallery.
+- Improved WCAG accessibility with semantic <main> landmarks, explicit button types, dialog ARIA roles, Escape-to-close focus restoration, accordion aria-expanded states, and explicit Lightbox image dimensions.
+- Enforced strict host allowlist validation (wa.me, m.me, ig.me) on outbound contact redirects.
+- Updated ImageKit folder sync target to /Galeria/ and ignored local worker configuration in .gitignore.
+
+[2026-07-31] UI, Styling & Responsive Polish
+
+- Refined contact modal layout with GPU-composited animations, Lightbox framing, and responsive breakpoints.
+- Updated gallery card styling, title overlays, and footer alignment.
+- Modernized navbar, panoramic hero section, about layout, accordion styling, and base design tokens.
+
+[2026-07-29] Security & Repository Cleanup
+
+- Added strict Content-Security-Policy meta headers, explicit image dimensions, dynamic copyright year, and Lightbox sizing fixes.
+- Validated ImageKit URLs and pinned GitHub Actions workflow versions by commit SHA.
+- Removed legacy admin panel files and added .gitignore.
+
+[2026-07-28] Progressive Gallery & Adaptive Network
+
+- Implemented balanced masonry columns with a shared IntersectionObserver and concurrent base/upgrade download queues with per-card retry.
+- Added progressive high-resolution crossfade upgrades and async-decoded Lightbox viewer.
+- Built NetworkService with adaptive loading tiers, image load telemetry, and ImageKit responsive URL utilities.
+- Added ImageKit catalog sync script and automated workflow.
+
 [2026-07-24] QoL2 & Bugfixes
 
 - Implemented unified minimal overlay design for Lightbox titles with a cinematic bottom gradient.
